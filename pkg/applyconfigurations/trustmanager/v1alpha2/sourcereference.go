@@ -28,7 +28,9 @@ import (
 type SourceReferenceApplyConfiguration struct {
 	// kind is the kind of the source object.
 	Kind *string `json:"kind,omitempty"`
-	// name is the name of the source object in the trust namespace.
+	// name is the name of the source object.
+	// For ConfigMap and Secret, this is the object name in the trust namespace.
+	// For ClusterTrustBundle, this is the cluster-scoped object name.
 	// This field must be left empty when `selector` is set
 	Name *string `json:"name,omitempty"`
 	// selector is the label selector to use to fetch a list of objects. Must not be set
