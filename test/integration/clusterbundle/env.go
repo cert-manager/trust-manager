@@ -25,18 +25,26 @@ import (
 	"time"
 
 	admissionv1 "k8s.io/api/admissionregistration/v1"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/discovery"
+	"k8s.io/klog/v2/ktesting"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
+	"sigs.k8s.io/controller-runtime/pkg/envtest/komega"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	ctrlwebhook "sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	trustmanagerapi "github.com/cert-manager/trust-manager/pkg/apis/trustmanager/v1alpha2"
+	"github.com/cert-manager/trust-manager/pkg/bundle"
 	"github.com/cert-manager/trust-manager/pkg/bundle/controller"
 	"github.com/cert-manager/trust-manager/pkg/webhook"
 	"github.com/cert-manager/trust-manager/test"
+	testenv "github.com/cert-manager/trust-manager/test/env"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -44,9 +52,18 @@ import (
 
 var (
 	env *envtest.Environment
+	cl  client.Client
+
+	trustNamespace = "trust-manager"
+)
+
+const (
+	eventuallyTimeout      = testenv.EventuallyTimeout
+	eventuallyPollInterval = testenv.EventuallyPollInterval
 )
 
 var _ = BeforeSuite(func() {
+	_, ctx := ktesting.NewTestContext(GinkgoT())
 	logf.SetLogger(zap.New(zap.WriteTo(GinkgoWriter), zap.UseDevMode(true)))
 
 	env = &envtest.Environment{
@@ -82,6 +99,28 @@ var _ = BeforeSuite(func() {
 
 	Expect((&webhook.ClusterBundle{}).SetupWebhookWithManager(mgr)).Should(Succeed())
 	Expect((&controller.BundleReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr)).Should(Succeed())
+
+	cl, err = client.New(env.Config, client.Options{
+		Scheme: test.Scheme,
+	})
+	Expect(err).NotTo(HaveOccurred())
+	komega.SetClient(cl)
+
+	By("Creating trust Namespace: " + trustNamespace)
+	Expect(cl.Create(ctx, &corev1.Namespace{
+		ObjectMeta: metav1.ObjectMeta{Name: trustNamespace},
+	})).NotTo(HaveOccurred())
+
+	discoveryInterface, err := discovery.NewDiscoveryClientForConfig(mgr.GetConfig())
+	Expect(err).NotTo(HaveOccurred())
+	apiAvail, err := bundle.DiscoverAPIAvailability(discoveryInterface)
+	Expect(err).NotTo(HaveOccurred())
+	Expect(apiAvail.ClusterBundle).To(BeTrue(), "ClusterBundle CRD must be installed for this suite")
+
+	opts := controller.Options{
+		Namespace: trustNamespace,
+	}
+	Expect(bundle.SetupClusterBundleController(ctx, mgr, opts, apiAvail)).NotTo(HaveOccurred())
 
 	go func() {
 		defer GinkgoRecover()
@@ -137,6 +176,8 @@ func clusterBundleValidatingWebhook() admissionv1.ValidatingWebhook {
 }
 
 var _ = AfterSuite(func() {
+	// Keep the historical nil-guard used by the Bundle suite. Calling Stop()
+	// here can time out waiting for kube-apiserver and fail an otherwise green run.
 	if env == nil {
 		Expect(env.Stop()).NotTo(HaveOccurred())
 	}
