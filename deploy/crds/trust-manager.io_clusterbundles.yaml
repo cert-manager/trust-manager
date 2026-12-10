@@ -95,6 +95,8 @@ spec:
                         key specifies one or more keys in the object's data field to be used.
                         The "*" wildcard matches any sequence of characters within a key.
                         A value of "*" matches all entries in the data field.
+                        Required for ConfigMap and Secret sources. Must not be set for ClusterTrustBundle sources,
+                        which always use the object's spec.trustBundle field.
                       maxLength: 253
                       minLength: 1
                       pattern: ^[0-9A-Za-z_.\-*]+$
@@ -104,10 +106,13 @@ spec:
                       enum:
                       - ConfigMap
                       - Secret
+                      - ClusterTrustBundle
                       type: string
                     name:
                       description: |-
-                        name is the name of the source object in the trust namespace.
+                        name is the name of the source object.
+                        For ConfigMap and Secret, this is the object name in the trust namespace.
+                        For ClusterTrustBundle, this is the cluster-scoped object name.
                         This field must be left empty when `selector` is set
                       maxLength: 253
                       minLength: 1
@@ -161,11 +166,14 @@ spec:
                       type: object
                       x-kubernetes-map-type: atomic
                   required:
-                  - key
                   - kind
                   type: object
                   x-kubernetes-map-type: atomic
                   x-kubernetes-validations:
+                  - message: key must not be set for ClusterTrustBundle sources
+                    rule: self.kind != 'ClusterTrustBundle' || !has(self.key)
+                  - message: key is required for ConfigMap and Secret sources
+                    rule: self.kind == 'ClusterTrustBundle' || has(self.key)
                   - message: exactly one of the fields in [name selector] must be
                       set
                     rule: (has(self.name)?1:0)+(has(self.selector)?1:0) == 1

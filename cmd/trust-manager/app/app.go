@@ -23,6 +23,7 @@ import (
 	"github.com/spf13/cobra"
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/client-go/discovery"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	cliflag "k8s.io/component-base/cli/flag"
 	"k8s.io/klog/v2"
@@ -33,6 +34,7 @@ import (
 
 	"github.com/cert-manager/trust-manager/cmd/trust-manager/app/options"
 	trustapi "github.com/cert-manager/trust-manager/pkg/apis/trust/v1alpha1"
+	trustmanagerapi "github.com/cert-manager/trust-manager/pkg/apis/trustmanager/v1alpha2"
 	"github.com/cert-manager/trust-manager/pkg/bundle"
 	"github.com/cert-manager/trust-manager/pkg/webhook"
 )
@@ -70,6 +72,7 @@ func NewCommand() *cobra.Command {
 			scheme := runtime.NewScheme()
 			utilruntime.Must(clientgoscheme.AddToScheme(scheme))
 			utilruntime.Must(trustapi.AddToScheme(scheme))
+			utilruntime.Must(trustmanagerapi.AddToScheme(scheme))
 
 			mgr, err := ctrl.NewManager(opts.RestConfig, ctrl.Options{
 				Scheme:                        scheme,
@@ -108,6 +111,18 @@ func NewCommand() *cobra.Command {
 			// Add Bundle controller to manager.
 			if err := bundle.SetupWithManager(ctx, mgr, opts.Bundle); err != nil {
 				return fmt.Errorf("failed to register Bundle controller: %w", err)
+			}
+
+			discoveryInterface, err := discovery.NewDiscoveryClientForConfig(mgr.GetConfig())
+			if err != nil {
+				return fmt.Errorf("failed to create discovery client: %w", err)
+			}
+			apiAvail, err := bundle.DiscoverAPIAvailability(discoveryInterface)
+			if err != nil {
+				return fmt.Errorf("failed to discover APIs: %w", err)
+			}
+			if err := bundle.SetupClusterBundleController(ctx, mgr, opts.Bundle, apiAvail); err != nil {
+				return fmt.Errorf("failed to register ClusterBundle controller: %w", err)
 			}
 
 			// Register webhook handlers with manager.
