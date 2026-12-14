@@ -19,6 +19,7 @@ package bundle
 import (
 	"context"
 	"fmt"
+	"maps"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -30,6 +31,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
@@ -202,7 +204,8 @@ func addBundleController(
 	controller.Watches(&trustapi.Bundle{}, &handler.EnqueueRequestForObject{}).
 
 		// Watch all Namespaces. Cache whole Namespaces to include Phase Status.
-		// Reconcile all Bundles on a Namespace change.
+		// Reconcile all Bundles selecting a Namespace when it is created or
+		// deleted, or when its labels or phase change.
 		Watches(&corev1.Namespace{}, b.enqueueRequestsFromBundleFunc(
 			func(obj client.Object, bundle trustapi.Bundle) bool {
 				namespaceSelector, err := b.bundleTargetNamespaceSelector(bundle.Spec.Target)
@@ -212,7 +215,7 @@ func addBundleController(
 				}
 
 				return namespaceSelector.Matches(labels.Set(obj.GetLabels()))
-			})).
+			}), builder.WithPredicates(namespaceLabelsOrPhaseChangedPredicate())).
 
 		// Watch ConfigMaps in trust Namespace.
 		// Reconcile Bundles who reference a modified source ConfigMap.
@@ -281,6 +284,29 @@ func (b *bundle) mustBundleList(ctx context.Context) *trustapi.BundleList {
 	}
 
 	return &bundleList
+}
+
+// namespaceLabelsOrPhaseChangedPredicate creates an event filter predicate
+// that drops Namespace updates which cannot change the targets of a Bundle.
+// A Bundle reconcile only reads the labels (matched against the Bundle's
+// namespaceSelector) and the phase (terminating Namespaces are skipped) of a
+// Namespace.
+func namespaceLabelsOrPhaseChangedPredicate() predicate.Predicate {
+	return predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldNamespace, ok := e.ObjectOld.(*corev1.Namespace)
+			if !ok {
+				return true
+			}
+			newNamespace, ok := e.ObjectNew.(*corev1.Namespace)
+			if !ok {
+				return true
+			}
+
+			return !maps.Equal(oldNamespace.Labels, newNamespace.Labels) ||
+				oldNamespace.Status.Phase != newNamespace.Status.Phase
+		},
+	}
 }
 
 // inNamespacePredicate creates an event filter predicate for resources in namespace.
