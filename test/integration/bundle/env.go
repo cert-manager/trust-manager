@@ -162,7 +162,7 @@ func bundleValidatingWebhook() admissionv1.ValidatingWebhook {
 			},
 			Operations: []admissionv1.OperationType{admissionv1.Create, admissionv1.Update},
 		}},
-		SideEffects:             new(admissionv1.SideEffectClassNone),
+		SideEffects:             ptr.To(admissionv1.SideEffectClassNone),
 		AdmissionReviewVersions: []string{"v1"},
 		ClientConfig: admissionv1.WebhookClientConfig{
 			Service: &admissionv1.ServiceReference{

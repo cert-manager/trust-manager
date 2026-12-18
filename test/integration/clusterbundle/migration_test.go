@@ -94,7 +94,7 @@ var _ = Describe("ClusterBundle Migration", func() {
 					Key:    "ca.jks",
 					Format: trustmanagerapi.BundleFormatPKCS12,
 					PKCS12: trustmanagerapi.PKCS12{
-						Password: new(trustapi.DefaultJKSPassword),
+						Password: ptr.To(trustapi.DefaultJKSPassword),
 					},
 				},
 			))
