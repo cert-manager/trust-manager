@@ -1136,7 +1136,7 @@ func Test_ApplyTarget_LogsAppliedKeys(t *testing.T) {
 		},
 		PKCS12: &trustapi.PKCS12{
 			KeySelector: trustapi.KeySelector{Key: pkcs12Key},
-			Password:    ptr.To(trustapi.DefaultPKCS12Password),
+			Password:    new(trustapi.DefaultPKCS12Password),
 		},
 	}
 
