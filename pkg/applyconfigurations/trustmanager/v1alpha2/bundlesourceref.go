@@ -31,6 +31,8 @@ type BundleSourceRefApplyConfiguration struct {
 	// key specifies one or more keys in the object's data field to be used.
 	// The "*" wildcard matches any sequence of characters within a key.
 	// A value of "*" matches all entries in the data field.
+	// Required for ConfigMap and Secret sources. Must not be set for ClusterTrustBundle sources,
+	// which always use the object's spec.trustBundle field.
 	Key *string `json:"key,omitempty"`
 }
 

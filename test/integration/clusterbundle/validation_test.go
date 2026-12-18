@@ -66,11 +66,35 @@ var _ = Describe("ClusterBundle Validation", func() {
 					Expect(cl.Create(ctx, bundle)).To(Succeed())
 				}
 			},
-			Entry("when unset", "", "spec.sourceRefs[0].key: Required value"),
+			Entry("when unset", "", "key is required for ConfigMap and Secret sources"),
 			Entry("when given", "ca.crt", ""),
 			Entry("when using simple wildcard to include some keys", "*.crt", ""),
 			Entry("when using simple wildcard to include all keys", "*", ""),
 			Entry("when using too advanced wildcards", "ca[0-9].crt", "spec.sourceRefs[0].key: Invalid value: \"ca[0-9].crt\": spec.sourceRefs[0].key in body should match '^[0-9A-Za-z_.\\-*]+$"),
+		)
+
+		DescribeTable("should validate ClusterTrustBundle key rules",
+			func(ref trustmanagerapi.BundleSourceRef, matchErr string) {
+				bundle.Spec.SourceRefs = []trustmanagerapi.BundleSourceRef{ref}
+				if matchErr != "" {
+					Expect(cl.Create(ctx, bundle)).Should(MatchError(ContainSubstring(matchErr)))
+				} else {
+					Expect(cl.Create(ctx, bundle)).To(Succeed())
+				}
+			},
+			Entry("when key unset", trustmanagerapi.BundleSourceRef{
+				SourceReference: trustmanagerapi.SourceReference{Kind: trustmanagerapi.ClusterTrustBundleKind, Name: "platform-cas"},
+			}, ""),
+			Entry("when key set", trustmanagerapi.BundleSourceRef{
+				Key:             "ca.crt",
+				SourceReference: trustmanagerapi.SourceReference{Kind: trustmanagerapi.ClusterTrustBundleKind, Name: "platform-cas"},
+			}, "key must not be set for ClusterTrustBundle sources"),
+			Entry("when selector set", trustmanagerapi.BundleSourceRef{
+				SourceReference: trustmanagerapi.SourceReference{
+					Kind:     trustmanagerapi.ClusterTrustBundleKind,
+					Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"trust": "true"}},
+				},
+			}, ""),
 		)
 
 		DescribeTable("should validate refs",
@@ -88,7 +112,8 @@ var _ = Describe("ClusterBundle Validation", func() {
 			Entry("when kind unset", trustmanagerapi.SourceReference{Name: "ca"}, "spec.sourceRefs[0].kind: Required value"),
 			Entry("when kind ConfigMap", trustmanagerapi.SourceReference{Kind: trustmanagerapi.ConfigMapKind, Name: "ca"}, ""),
 			Entry("when kind Secret", trustmanagerapi.SourceReference{Kind: trustmanagerapi.SecretKind, Name: "ca"}, ""),
-			Entry("when kind unknown", trustmanagerapi.SourceReference{Kind: "OtherKind", Name: "ca"}, "spec.sourceRefs[0].kind: Unsupported value: \"OtherKind\": supported values: \"ConfigMap\", \"Secret\""),
+			Entry("when kind ClusterTrustBundle with key", trustmanagerapi.SourceReference{Kind: trustmanagerapi.ClusterTrustBundleKind, Name: "ca"}, "key must not be set for ClusterTrustBundle sources"),
+			Entry("when kind unknown", trustmanagerapi.SourceReference{Kind: "OtherKind", Name: "ca"}, "spec.sourceRefs[0].kind: Unsupported value: \"OtherKind\": supported values: \"ConfigMap\", \"Secret\", \"ClusterTrustBundle\""),
 			Entry("when no name nor selector set", trustmanagerapi.SourceReference{Kind: trustmanagerapi.ConfigMapKind}, "spec.sourceRefs[0]: Invalid value: exactly one of the fields in [name selector] must be set"),
 			Entry("when name set", trustmanagerapi.SourceReference{Name: "ca", Kind: trustmanagerapi.ConfigMapKind}, ""),
 			Entry("when selector set", trustmanagerapi.SourceReference{Kind: trustmanagerapi.ConfigMapKind, Selector: &metav1.LabelSelector{}}, ""),

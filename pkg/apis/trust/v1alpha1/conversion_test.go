@@ -785,6 +785,23 @@ func TestBundle_ConvertFrom_WrongType(t *testing.T) {
 	assert.Contains(t, err.Error(), "expected a ClusterBundle")
 }
 
+func TestBundle_ConvertFrom_ClusterTrustBundleSource(t *testing.T) {
+	src := &trustmanagerapi.ClusterBundle{
+		Spec: trustmanagerapi.BundleSpec{
+			SourceRefs: []trustmanagerapi.BundleSourceRef{{
+				SourceReference: trustmanagerapi.SourceReference{
+					Kind: trustmanagerapi.ClusterTrustBundleKind,
+					Name: "platform-cas",
+				},
+			}},
+		},
+	}
+	dst := &Bundle{}
+	err := dst.ConvertFrom(src)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "cannot convert ClusterBundle with ClusterTrustBundle source to v1alpha1 Bundle")
+}
+
 func TestFuzzyConversion(t *testing.T) {
 	t.Run("for Bundle", utilconversion.FuzzTestFunc(utilconversion.FuzzTestFuncInput{
 		Hub:         &trustmanagerapi.ClusterBundle{},

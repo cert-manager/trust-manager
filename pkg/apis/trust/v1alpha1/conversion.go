@@ -262,6 +262,10 @@ func Convert_v1alpha2_BundleSpec_To_v1alpha1_BundleSpec(in *trustv1alpha2.Bundle
 }
 
 func Convert_v1alpha2_BundleSourceRef_To_v1alpha1_BundleSource(in *trustv1alpha2.BundleSourceRef, out *BundleSource, _ apimachineryconversion.Scope) error {
+	if in.Kind == trustv1alpha2.ClusterTrustBundleKind {
+		return fmt.Errorf("cannot convert ClusterBundle with ClusterTrustBundle source to v1alpha1 Bundle")
+	}
+
 	key := in.Key
 	var includeAllKeys *bool
 	if in.Key == "*" {

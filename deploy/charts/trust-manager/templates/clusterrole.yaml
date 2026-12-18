@@ -36,6 +36,32 @@ rules:
   - "namespaces"
   verbs: ["get", "list", "watch"]
 
+- apiGroups:
+  - "trust-manager.io"
+  resources:
+  - "clusterbundles"
+  verbs: ["get", "list", "watch"]
+
+# Permissions to update finalizers are required for trust-manager to work correctly
+# on OpenShift when setting blockOwnerDeletion on target ownerReferences.
+- apiGroups:
+  - "trust-manager.io"
+  resources:
+  - "clusterbundles/finalizers"
+  verbs: ["update"]
+
+- apiGroups:
+  - "trust-manager.io"
+  resources:
+  - "clusterbundles/status"
+  verbs: ["patch", "update"]
+
+- apiGroups:
+  - "certificates.k8s.io"
+  resources:
+  - "clustertrustbundles"
+  verbs: ["get", "list", "watch"]
+
 {{- if not .Values.app.targetNamespaces }}
 {{ include "trust-manager.rbac.namespacedResourcesRules" . }}
 {{- end -}}

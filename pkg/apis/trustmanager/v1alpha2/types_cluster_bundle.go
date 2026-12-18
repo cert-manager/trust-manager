@@ -88,13 +88,17 @@ type BundleSpec struct {
 // BundleSourceRef is a reference to source resource(s) whose data will be appended and synced into
 // the bundle target resources.
 // +structType=atomic
+// +kubebuilder:validation:XValidation:rule="self.kind != 'ClusterTrustBundle' || !has(self.key)", message="key must not be set for ClusterTrustBundle sources"
+// +kubebuilder:validation:XValidation:rule="self.kind == 'ClusterTrustBundle' || has(self.key)", message="key is required for ConfigMap and Secret sources"
 type BundleSourceRef struct {
 	SourceReference `json:",inline"`
 
 	// key specifies one or more keys in the object's data field to be used.
 	// The "*" wildcard matches any sequence of characters within a key.
 	// A value of "*" matches all entries in the data field.
-	// +required
+	// Required for ConfigMap and Secret sources. Must not be set for ClusterTrustBundle sources,
+	// which always use the object's spec.trustBundle field.
+	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
 	// +kubebuilder:validation:Pattern=`^[0-9A-Za-z_.\-*]+$`
@@ -182,6 +186,8 @@ const (
 
 	SecretKind string = "Secret"
 
+	ClusterTrustBundleKind string = "ClusterTrustBundle"
+
 	DefaultCAsProviderDisabled string = "Disabled"
 	DefaultCAsProviderSystem   string = "System"
 )
@@ -192,10 +198,12 @@ const (
 type SourceReference struct {
 	// kind is the kind of the source object.
 	// +required
-	// +kubebuilder:validation:Enum=ConfigMap;Secret
+	// +kubebuilder:validation:Enum=ConfigMap;Secret;ClusterTrustBundle
 	Kind string `json:"kind,omitempty"`
 
-	// name is the name of the source object in the trust namespace.
+	// name is the name of the source object.
+	// For ConfigMap and Secret, this is the object name in the trust namespace.
+	// For ClusterTrustBundle, this is the cluster-scoped object name.
 	// This field must be left empty when `selector` is set
 	// +optional
 	// +kubebuilder:validation:MinLength=1
