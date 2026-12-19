@@ -617,6 +617,18 @@ var _ = Describe("Integration", func() {
 		Eventually(func() error {
 			return testenv.CheckBundleSynced(ctx, cl, testBundle.Name, testNamespace.Name, expectedData)
 		}, eventuallyTimeout, eventuallyPollInterval).Should(Succeed(), "checking that bundle was re-added to newly labelled namespace")
+
+		Expect(cl.Get(ctx, client.ObjectKeyFromObject(&testNamespace), &testNamespace)).ToNot(HaveOccurred())
+
+		// remove the matching label from the new namespace again
+		delete(testNamespace.Labels, "foo")
+		Expect(cl.Update(ctx, &testNamespace)).ToNot(HaveOccurred())
+
+		// confirm that the new namespace doesn't contain the config map any more
+		Eventually(func() bool {
+			var cm corev1.ConfigMap
+			return apierrors.IsNotFound(cl.Get(ctx, client.ObjectKey{Namespace: testNamespace.Name, Name: testBundle.Name}, &cm))
+		}, eventuallyTimeout, eventuallyPollInterval).Should(BeTrue(), "checking that the namespace which lost the label no longer has the ConfigMap")
 	})
 
 	Context("Reconcile consistency", func() {
