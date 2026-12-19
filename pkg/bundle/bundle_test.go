@@ -31,7 +31,6 @@ import (
 	"k8s.io/client-go/tools/events"
 	"k8s.io/klog/v2/ktesting"
 	fakeclock "k8s.io/utils/clock/testing"
-	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -146,7 +145,7 @@ func Test_Reconcile(t *testing.T) {
 				KeySelector: trustapi.KeySelector{
 					Key: "target.p12",
 				},
-				Password: ptr.To(trustapi.DefaultPKCS12Password),
+				Password: new(trustapi.DefaultPKCS12Password),
 			},
 		}
 		pkcs12DefaultAdditionalFormatsOldPassword = trustapi.AdditionalFormats{
@@ -406,9 +405,9 @@ func Test_Reconcile(t *testing.T) {
 			existingSecrets: []client.Object{sourceSecret},
 			expError:        false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -459,9 +458,9 @@ func Test_Reconcile(t *testing.T) {
 			},
 			expError: false,
 			expPatches: []any{
-				secretPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
-				secretPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
-				secretPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
+				secretPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
+				secretPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
+				secretPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -516,17 +515,17 @@ func Test_Reconcile(t *testing.T) {
 					targetKey: dummy.DefaultJoinedCerts(),
 				}, map[string][]byte{
 					"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
-				}, ptr.To(targetKey), &pkcs12DefaultAdditionalFormats),
+				}, new(targetKey), &pkcs12DefaultAdditionalFormats),
 				configMapPatch(baseBundle.Name, "ns-1", map[string]string{
 					targetKey: dummy.DefaultJoinedCerts(),
 				}, map[string][]byte{
 					"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
-				}, ptr.To(targetKey), &pkcs12DefaultAdditionalFormats),
+				}, new(targetKey), &pkcs12DefaultAdditionalFormats),
 				configMapPatch(baseBundle.Name, "ns-2", map[string]string{
 					targetKey: dummy.DefaultJoinedCerts(),
 				}, map[string][]byte{
 					"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
-				}, ptr.To(targetKey), &pkcs12DefaultAdditionalFormats),
+				}, new(targetKey), &pkcs12DefaultAdditionalFormats),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -554,7 +553,7 @@ func Test_Reconcile(t *testing.T) {
 					map[string][]byte{
 						"old-target.p12": []byte("foo"),
 					},
-					ptr.To(targetKey),
+					new(targetKey),
 					true, &pkcs12DefaultAdditionalFormats,
 				),
 				targetConfigMap(
@@ -566,7 +565,7 @@ func Test_Reconcile(t *testing.T) {
 					map[string][]byte{
 						"old-target.p12": []byte("foo"),
 					},
-					ptr.To(targetKey),
+					new(targetKey),
 					true, &pkcs12DefaultAdditionalFormats,
 				),
 			},
@@ -582,17 +581,17 @@ func Test_Reconcile(t *testing.T) {
 					targetKey: dummy.DefaultJoinedCerts(),
 				}, map[string][]byte{
 					"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
-				}, ptr.To(targetKey), &pkcs12DefaultAdditionalFormats),
+				}, new(targetKey), &pkcs12DefaultAdditionalFormats),
 				configMapPatch(baseBundle.Name, "ns-1", map[string]string{
 					targetKey: dummy.DefaultJoinedCerts(),
 				}, map[string][]byte{
 					"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
-				}, ptr.To(targetKey), &pkcs12DefaultAdditionalFormats),
+				}, new(targetKey), &pkcs12DefaultAdditionalFormats),
 				configMapPatch(baseBundle.Name, "ns-2", map[string]string{
 					targetKey: dummy.DefaultJoinedCerts(),
 				}, map[string][]byte{
 					"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
-				}, ptr.To(targetKey), &pkcs12DefaultAdditionalFormats),
+				}, new(targetKey), &pkcs12DefaultAdditionalFormats),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -619,7 +618,7 @@ func Test_Reconcile(t *testing.T) {
 					map[string][]byte{
 						"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
 					},
-					ptr.To(targetKey),
+					new(targetKey),
 					true, &pkcs12DefaultAdditionalFormats,
 				),
 				targetConfigMap(
@@ -630,7 +629,7 @@ func Test_Reconcile(t *testing.T) {
 					map[string][]byte{
 						"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
 					},
-					ptr.To(targetKey),
+					new(targetKey),
 					true, &pkcs12DefaultAdditionalFormats,
 				),
 				targetConfigMap(
@@ -641,7 +640,7 @@ func Test_Reconcile(t *testing.T) {
 					map[string][]byte{
 						"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
 					},
-					ptr.To(targetKey),
+					new(targetKey),
 					true, &pkcs12DefaultAdditionalFormats,
 				),
 			},
@@ -678,7 +677,7 @@ func Test_Reconcile(t *testing.T) {
 					map[string][]byte{
 						"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
 					},
-					ptr.To(targetKey),
+					new(targetKey),
 					true, &pkcs12DefaultAdditionalFormatsOldPassword,
 				),
 				targetConfigMap(
@@ -689,7 +688,7 @@ func Test_Reconcile(t *testing.T) {
 					map[string][]byte{
 						"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
 					},
-					ptr.To(targetKey),
+					new(targetKey),
 					true, &pkcs12DefaultAdditionalFormatsOldPassword,
 				),
 				targetConfigMap(
@@ -700,7 +699,7 @@ func Test_Reconcile(t *testing.T) {
 					map[string][]byte{
 						"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
 					},
-					ptr.To(targetKey),
+					new(targetKey),
 					true, &pkcs12DefaultAdditionalFormats,
 				),
 			},
@@ -716,12 +715,12 @@ func Test_Reconcile(t *testing.T) {
 					targetKey: dummy.DefaultJoinedCerts(),
 				}, map[string][]byte{
 					"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
-				}, ptr.To(targetKey), &pkcs12DefaultAdditionalFormats),
+				}, new(targetKey), &pkcs12DefaultAdditionalFormats),
 				configMapPatch(baseBundle.Name, "ns-1", map[string]string{
 					targetKey: dummy.DefaultJoinedCerts(),
 				}, map[string][]byte{
 					"target.p12": testEncodePKCS12(t, dummy.DefaultJoinedCerts()),
-				}, ptr.To(targetKey), &pkcs12DefaultAdditionalFormats),
+				}, new(targetKey), &pkcs12DefaultAdditionalFormats),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -749,12 +748,12 @@ func Test_Reconcile(t *testing.T) {
 			)},
 			expError: false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				secretPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
-				secretPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
-				secretPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				secretPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
+				secretPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
+				secretPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -783,9 +782,9 @@ func Test_Reconcile(t *testing.T) {
 			existingBundles:    []client.Object{gen.BundleFrom(baseBundle)},
 			expError:           false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{{
@@ -822,8 +821,8 @@ func Test_Reconcile(t *testing.T) {
 				gen.SetBundleTargetNamespaceSelectorMatchLabels(map[string]string{"foo": "bar"}))},
 			expError: false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, "random-namespace", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "another-random-namespace", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, "random-namespace", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "another-random-namespace", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{{
@@ -846,7 +845,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -855,7 +854,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -864,7 +863,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 			},
@@ -899,7 +898,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					false, nil,
 				),
 				targetConfigMap(
@@ -908,7 +907,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					false, nil,
 				),
 				targetConfigMap(
@@ -917,7 +916,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					false, nil,
 				),
 			},
@@ -939,9 +938,9 @@ func Test_Reconcile(t *testing.T) {
 			},
 			expError: false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -967,7 +966,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -976,7 +975,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -985,7 +984,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 			},
@@ -1015,7 +1014,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1024,7 +1023,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1033,7 +1032,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 			},
@@ -1088,7 +1087,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1097,7 +1096,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1106,7 +1105,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.DefaultJoinedCerts(),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 			},
@@ -1131,9 +1130,9 @@ func Test_Reconcile(t *testing.T) {
 			configureDefaultPackage: true,
 			expError:                false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3, dummy.TestCertificate5)}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3, dummy.TestCertificate5)}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3, dummy.TestCertificate5)}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3, dummy.TestCertificate5)}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3, dummy.TestCertificate5)}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3, dummy.TestCertificate5)}, nil, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -1159,7 +1158,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1168,7 +1167,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1177,7 +1176,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 			},
@@ -1200,9 +1199,9 @@ func Test_Reconcile(t *testing.T) {
 			configureDefaultPackage: true,
 			expError:                false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -1228,7 +1227,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1237,7 +1236,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1246,7 +1245,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 			},
@@ -1300,7 +1299,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1309,7 +1308,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 				targetConfigMap(
@@ -1318,7 +1317,7 @@ func Test_Reconcile(t *testing.T) {
 						targetKey: dummy.JoinCerts(dummy.TestCertificate1, dummy.TestCertificate2, dummy.TestCertificate3, dummy.TestCertificate5),
 					},
 					nil,
-					ptr.To(targetKey),
+					new(targetKey),
 					true, nil,
 				),
 			},
@@ -1347,9 +1346,9 @@ func Test_Reconcile(t *testing.T) {
 			configureDefaultPackage: true,
 			expError:                false,
 			expPatches: []any{
-				secretPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
-				secretPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
-				secretPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, ptr.To(targetKey), nil),
+				secretPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
+				secretPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
+				secretPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, new(targetKey), nil),
 				configMapPatch(baseBundle.Name, trustNamespace, nil, nil, nil, nil),
 				configMapPatch(baseBundle.Name, "ns-1", nil, nil, nil, nil),
 				configMapPatch(baseBundle.Name, "ns-2", nil, nil, nil, nil),
@@ -1458,9 +1457,9 @@ func Test_Reconcile(t *testing.T) {
 			)},
 			expError: false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3)}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3)}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3)}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3)}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3)}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.JoinCerts(dummy.TestCertificate2, dummy.TestCertificate1, dummy.TestCertificate3)}, nil, new(targetKey), nil),
 			},
 		},
 		"if Bundle is configured to write to only a specific target namespaces and namespaceSelector is empty, then only write to these namespaces": {
@@ -1489,8 +1488,8 @@ func Test_Reconcile(t *testing.T) {
 			targetNamespaces: []string{"ns-1", "ns-2"},
 			expError:         false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
@@ -1549,8 +1548,8 @@ func Test_Reconcile(t *testing.T) {
 			targetNamespaces: []string{"ns-1", "ns-2"},
 			expError:         false,
 			expPatches: []any{
-				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
-				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, ptr.To(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
 			},
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{
