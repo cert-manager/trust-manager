@@ -192,6 +192,10 @@ func (o *Options) Complete() error {
 		return fmt.Errorf("failed to build kubernetes rest config: %s", err)
 	}
 
+	// Disable client-side rate limiting, we can rely on API priority and
+	// fairness
+	o.RestConfig.QPS = -1
+
 	return nil
 }
 
