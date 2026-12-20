@@ -77,7 +77,7 @@ tools += helm=v4.3.3
 tools += helm-unittest=v1.3.0
 # https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl
 # renovate: datasource=github-releases packageName=kubernetes/kubernetes
-tools += kubectl=v1.37.4
+tools += kubectl=v1.38.0
 # https://github.com/kubernetes-sigs/kind/releases
 # renovate: datasource=github-releases packageName=kubernetes-sigs/kind
 tools += kind=v0.33.0
@@ -102,6 +102,9 @@ tools += protoc=v37.0
 # https://github.com/aquasecurity/trivy/releases
 # renovate: datasource=github-releases packageName=aquasecurity/trivy
 tools += trivy=v0.77.0
+# https://github.com/zizmorcore/zizmor/releases
+# renovate: datasource=github-releases packageName=zizmorcore/zizmor
+tools += zizmor=v1.33.1
 # https://github.com/vmware-tanzu/carvel-ytt/releases
 # renovate: datasource=github-releases packageName=vmware-tanzu/carvel-ytt
 tools += ytt=v0.56.0
@@ -148,7 +151,7 @@ tools += boilersuite=v0.2.0
 tools += gomarkdoc=v1.1.0
 # https://pkg.go.dev/oras.land/oras/cmd/oras?tab=versions
 # renovate: datasource=go packageName=oras.land/oras
-tools += oras=v1.4.0
+tools += oras=v1.5.0
 # https://pkg.go.dev/github.com/onsi/ginkgo/v2/ginkgo?tab=versions
 # The gingko version should be kept in sync with the version used in code.
 # If there is no go.mod file (which is only the case for the makefile-modules
@@ -164,7 +167,7 @@ tools += klone=v0.3.0
 tools += goreleaser=v2.20.6
 # https://pkg.go.dev/github.com/anchore/syft/cmd/syft?tab=versions
 # renovate: datasource=go packageName=github.com/anchore/syft
-tools += syft=v1.57.2
+tools += syft=v1.58.0
 # https://github.com/cert-manager/helm-tool/releases
 # renovate: datasource=github-releases packageName=cert-manager/helm-tool
 tools += helm-tool=v0.6.0
@@ -196,7 +199,7 @@ tools += govulncheck=v1.11.0
 tools += operator-sdk=v1.42.3
 # https://pkg.go.dev/github.com/cli/cli/v2?tab=versions
 # renovate: datasource=go packageName=github.com/cli/cli/v2
-tools += gh=v2.107.0
+tools += gh=v2.108.0
 # https://github.com/redhat-openshift-ecosystem/openshift-preflight/releases
 # renovate: datasource=github-releases packageName=redhat-openshift-ecosystem/openshift-preflight
 tools += preflight=1.23.0
@@ -216,7 +219,7 @@ tools += pinact=v5.0.2
 # FIXME(erikgb): cert-manager needs the ability to override the version set here
 # https://pkg.go.dev/k8s.io/code-generator/cmd?tab=versions
 # renovate: datasource=go packageName=k8s.io/code-generator
-K8S_CODEGEN_VERSION ?= v0.37.4
+K8S_CODEGEN_VERSION ?= v0.38.0
 tools += client-gen=$(K8S_CODEGEN_VERSION)
 tools += deepcopy-gen=$(K8S_CODEGEN_VERSION)
 tools += informer-gen=$(K8S_CODEGEN_VERSION)
@@ -574,10 +577,10 @@ $(DOWNLOAD_DIR)/tools/helm-unittest@$(HELM-UNITTEST_VERSION)_$(HOST_OS)_$(HOST_A
 		chmod +x $(outfile); \
 		rm -f $(outfile).tgz
 
-kubectl_linux_amd64_SHA256SUM=dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8
-kubectl_linux_arm64_SHA256SUM=266da77a984d697e61062c7e37ddfee81b95804913ea7e564a9188a04784d871
-kubectl_darwin_amd64_SHA256SUM=c05ca5243893c412800aae8f5fbec76408775bc4df5bff20c0d174cc8a51f410
-kubectl_darwin_arm64_SHA256SUM=8d1fa50cc2f7d4bce004a0fd91c3e4d25cb4f8af4ba72c0ca2f6087c594b4e70
+kubectl_linux_amd64_SHA256SUM=1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd
+kubectl_linux_arm64_SHA256SUM=221b7e17e75568a6b65f8c73e8c2db5392784c0083328b83e9c80e603817eee0
+kubectl_darwin_amd64_SHA256SUM=6794699814a5bb1f461b8ce06b6c4edde128273810d683032be8a2a752496f68
+kubectl_darwin_arm64_SHA256SUM=6a684d35df8804a63611144380b918cbcc0874a316f0c41917fbb1c167b2b978
 
 .PRECIOUS: $(DOWNLOAD_DIR)/tools/kubectl@$(KUBECTL_VERSION)_$(HOST_OS)_$(HOST_ARCH)
 $(DOWNLOAD_DIR)/tools/kubectl@$(KUBECTL_VERSION)_$(HOST_OS)_$(HOST_ARCH): | $(DOWNLOAD_DIR)/tools
@@ -726,6 +729,24 @@ $(DOWNLOAD_DIR)/tools/trivy@$(TRIVY_VERSION)_$(HOST_OS)_$(HOST_ARCH): | $(DOWNLO
 		$(CURL) https://github.com/aquasecurity/trivy/releases/download/$(TRIVY_VERSION)/trivy_$(patsubst v%,%,$(TRIVY_VERSION))_$(OS)-$(ARCH).tar.gz -o $(outfile).tar.gz; \
 		$(checkhash_script) $(outfile).tar.gz $(trivy_$(HOST_OS)_$(HOST_ARCH)_SHA256SUM); \
 		tar xfO $(outfile).tar.gz trivy > $(outfile); \
+		chmod +x $(outfile); \
+		rm $(outfile).tar.gz
+
+zizmor_linux_amd64_SHA256SUM=3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+zizmor_linux_arm64_SHA256SUM=aa487c792a7cbbe86e4f8dccd3b66de33b3b51813c090aaa0842d7ea08a3fc35
+zizmor_darwin_amd64_SHA256SUM=8b609d38243c6dd6ddd29bf93d02d886eb507383fe4735b1cde73e66e4de4f29
+zizmor_darwin_arm64_SHA256SUM=68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011
+
+.PRECIOUS: $(DOWNLOAD_DIR)/tools/zizmor@$(ZIZMOR_VERSION)_$(HOST_OS)_$(HOST_ARCH)
+$(DOWNLOAD_DIR)/tools/zizmor@$(ZIZMOR_VERSION)_$(HOST_OS)_$(HOST_ARCH): | $(DOWNLOAD_DIR)/tools
+	@# Zizmor uses Rust target triples: <arch>-unknown-linux-gnu, <arch>-apple-darwin
+	$(eval OS := $(subst linux,unknown-linux-gnu,$(subst darwin,apple-darwin,$(HOST_OS))))
+	$(eval ARCH := $(subst amd64,x86_64,$(subst arm64,aarch64,$(HOST_ARCH))))
+
+	@source $(lock_script) $@; \
+		$(CURL) https://github.com/zizmorcore/zizmor/releases/download/$(ZIZMOR_VERSION)/zizmor-$(ARCH)-$(OS).tar.gz -o $(outfile).tar.gz; \
+		$(checkhash_script) $(outfile).tar.gz $(zizmor_$(HOST_OS)_$(HOST_ARCH)_SHA256SUM); \
+		tar xfO $(outfile).tar.gz zizmor > $(outfile); \
 		chmod +x $(outfile); \
 		rm $(outfile).tar.gz
 
