@@ -433,13 +433,16 @@ func TrustBundleHash(data []byte, additionalFormats *trustapi.AdditionalFormats,
 	// annotations {"ab": "c"} and {"a": "bc"}, or an annotation {"x": "yz"} and the
 	// combination of an annotation {"x": "y"} with a label {"z": ""}. Such a collision
 	// makes needsUpdate() miss the change and leaves stale annotations or labels on the
-	// target.
+	// target. Each map is also preceded by its entry count, so that moving a pair
+	// between annotations and labels changes the hash too.
 	annotations := target.GetAnnotations()
+	hashWriteLen(hash, uint64(len(annotations)))
 	for _, k := range slices.Sorted(maps.Keys(annotations)) {
 		hashWriteString(hash, k)
 		hashWriteString(hash, annotations[k])
 	}
 	labels := target.GetLabels()
+	hashWriteLen(hash, uint64(len(labels)))
 	for _, k := range slices.Sorted(maps.Keys(labels)) {
 		hashWriteString(hash, k)
 		hashWriteString(hash, labels[k])
@@ -455,10 +458,15 @@ func TrustBundleHash(data []byte, additionalFormats *trustapi.AdditionalFormats,
 // key/value pairs cannot hash to the same bytes through plain concatenation
 // (for example "ab"+"c" versus "a"+"bc").
 func hashWriteString(w io.Writer, s string) {
-	var lenBuf [8]byte
-	binary.BigEndian.PutUint64(lenBuf[:], uint64(len(s)))
-	_, _ = w.Write(lenBuf[:])
+	hashWriteLen(w, uint64(len(s)))
 	_, _ = io.WriteString(w, s)
+}
+
+// hashWriteLen writes n to w as a fixed-size big-endian integer.
+func hashWriteLen(w io.Writer, n uint64) {
+	var lenBuf [8]byte
+	binary.BigEndian.PutUint64(lenBuf[:], n)
+	_, _ = w.Write(lenBuf[:])
 }
 
 func binaryData(pool *util.CertPool, formats *trustapi.AdditionalFormats) (binData map[string][]byte, err error) {

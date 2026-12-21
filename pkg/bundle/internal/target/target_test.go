@@ -1477,6 +1477,14 @@ func Test_TrustBundleHash_MetadataNoCollision(t *testing.T) {
 				Labels:      map[string]string{"z": ""},
 			}},
 		},
+		"pair moved from annotations to labels": {
+			a: &trustapi.TargetTemplate{Metadata: trustapi.TargetMetadata{
+				Annotations: map[string]string{"x": "y"},
+			}},
+			b: &trustapi.TargetTemplate{Metadata: trustapi.TargetMetadata{
+				Labels: map[string]string{"x": "y"},
+			}},
+		},
 	}
 
 	for name, test := range tests {
