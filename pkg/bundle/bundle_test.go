@@ -935,7 +935,7 @@ func Test_Reconcile(t *testing.T) {
 			},
 			expEvent: "Normal Synced Successfully synced Bundle to all namespaces",
 		},
-		"if target Namespace lookup fails, skip cleanup": {
+		"if target Namespace lookup fails, skip cleanup and return error to requeue": {
 			existingNamespaces: append(append([]client.Object{}, namespaces...),
 				&corev1.Namespace{
 					TypeMeta:   metav1.TypeMeta{Kind: "Namespace", APIVersion: "v1"},
@@ -954,19 +954,19 @@ func Test_Reconcile(t *testing.T) {
 				}
 			})},
 			namespaceGetErr: errors.New("cache unavailable"),
-			expError:        false,
+			expError:        true,
 			expPatches:      nil,
 			expBundlePatch: &trustapi.BundleStatus{
 				Conditions: []metav1.Condition{{
 					Type:               trustapi.BundleConditionSynced,
-					Status:             metav1.ConditionTrue,
+					Status:             metav1.ConditionFalse,
 					LastTransitionTime: fixedmetatime,
-					Reason:             "Synced",
-					Message:            "Successfully synced Bundle to namespaces that match this label selector: include=true",
+					Reason:             "NamespaceGetError",
+					Message:            `Failed to look up target namespace during cleanup: failed to get Namespace "unselected-lookup-error-ns" for target unselected-lookup-error-ns/test-bundle cleanup: cache unavailable`,
 					ObservedGeneration: bundleGeneration,
 				}},
 			},
-			expEvent: "Normal Synced Successfully synced Bundle to namespaces that match this label selector: include=true",
+			expEvent: `Warning NamespaceGetError Failed to get namespace "unselected-lookup-error-ns" for target unselected-lookup-error-ns/test-bundle cleanup: cache unavailable`,
 		},
 		"if Namespace is live and stops matching namespaceSelector, still clean up stale target ConfigMap": {
 			existingNamespaces: append(append([]client.Object{}, namespaces...),

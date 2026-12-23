@@ -182,7 +182,7 @@ func (b *bundle) reconcileBundle(ctx context.Context, req ctrl.Request) (statusP
 			namespaceLog := log.WithValues("namespace", namespace.Name)
 
 			// Don't reconcile target for Namespaces that are being terminated.
-			if namespace.Status.Phase == corev1.NamespaceTerminating || !namespace.DeletionTimestamp.IsZero() {
+			if isNamespaceTerminating(&namespace) {
 				namespaceLog.V(2).WithValues("phase", namespace.Status.Phase).Info("skipping sync for namespace as it is terminating")
 				continue
 			}
@@ -209,6 +209,7 @@ func (b *bundle) reconcileBundle(ctx context.Context, req ctrl.Request) (statusP
 	}
 
 	// Find all old existing target resources.
+	var namespaceLookupErrs []error
 	targetKinds := []target.Kind{target.KindConfigMap}
 	if b.Options.SecretTargetsEnabled {
 		targetKinds = append(targetKinds, target.KindSecret)
@@ -269,9 +270,11 @@ func (b *bundle) reconcileBundle(ctx context.Context, req ctrl.Request) (statusP
 					continue
 				}
 				targetLog.Error(err, "skipping cleanup for target because namespace lookup failed")
+				b.recorder.Eventf(&bundle, nil, corev1.EventTypeWarning, "NamespaceGetError", "SyncFailed", "Failed to get namespace %q for target %s cleanup: %s", t.Namespace, key, err)
+				namespaceLookupErrs = append(namespaceLookupErrs, fmt.Errorf("failed to get Namespace %q for target %s cleanup: %w", t.Namespace, key, err))
 				continue
 			}
-			if targetNamespace.Status.Phase == corev1.NamespaceTerminating || !targetNamespace.DeletionTimestamp.IsZero() {
+			if isNamespaceTerminating(&targetNamespace) {
 				targetLog.V(2).WithValues("phase", targetNamespace.Status.Phase).Info("skipping cleanup for target as namespace is terminating")
 				continue
 			}
@@ -318,6 +321,21 @@ func (b *bundle) reconcileBundle(ctx context.Context, req ctrl.Request) (statusP
 		needsUpdate = true
 	}
 
+	if err := utilerrors.NewAggregate(namespaceLookupErrs); err != nil {
+		b.setBundleCondition(
+			bundle.Status.Conditions,
+			&statusPatch.Conditions,
+			metav1.Condition{
+				Type:               trustapi.BundleConditionSynced,
+				Status:             metav1.ConditionFalse,
+				Reason:             "NamespaceGetError",
+				Message:            fmt.Sprintf("Failed to look up target namespace during cleanup: %s", err),
+				ObservedGeneration: bundle.Generation,
+			},
+		)
+		return statusPatch, err
+	}
+
 	var message string
 	if len(b.Options.TargetNamespaces) > 0 {
 		message = "Successfully synced Bundle to all allowed namespaces"
@@ -354,6 +372,10 @@ func (b *bundle) reconcileBundle(ctx context.Context, req ctrl.Request) (statusP
 	b.recorder.Eventf(&bundle, nil, corev1.EventTypeNormal, "Synced", "Synced", message)
 
 	return statusPatch, nil
+}
+
+func isNamespaceTerminating(ns *corev1.Namespace) bool {
+	return ns.Status.Phase == corev1.NamespaceTerminating || !ns.DeletionTimestamp.IsZero()
 }
 
 func (b *bundle) bundleTargetNamespaceSelector(bundleTarget trustapi.BundleTarget) (labels.Selector, error) {
