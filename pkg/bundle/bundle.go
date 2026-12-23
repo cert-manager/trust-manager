@@ -182,8 +182,8 @@ func (b *bundle) reconcileBundle(ctx context.Context, req ctrl.Request) (statusP
 			namespaceLog := log.WithValues("namespace", namespace.Name)
 
 			// Don't reconcile target for Namespaces that are being terminated.
-			if namespace.Status.Phase == corev1.NamespaceTerminating {
-				namespaceLog.V(2).WithValues("phase", corev1.NamespaceTerminating).Info("skipping sync for namespace as it is terminating")
+			if namespace.Status.Phase == corev1.NamespaceTerminating || !namespace.DeletionTimestamp.IsZero() {
+				namespaceLog.V(2).WithValues("phase", namespace.Status.Phase).Info("skipping sync for namespace as it is terminating")
 				continue
 			}
 
@@ -255,6 +255,24 @@ func (b *bundle) reconcileBundle(ctx context.Context, req ctrl.Request) (statusP
 
 			if !metav1.IsControlledBy(&t, &bundle) /* #nosec G601 -- False positive. See https://github.com/golang/go/discussions/56010 */ {
 				targetLog.V(2).Info("skipping sync for target as it is not controlled by bundle")
+				continue
+			}
+
+			// Skip cleanup when the namespace is terminating or unavailable; the
+			// namespace controller owns deletion of resources in terminating
+			// namespaces, and applying an empty ConfigMap/Secret can race with
+			// finalizers protecting the target resource.
+			var targetNamespace corev1.Namespace
+			if err := b.client.Get(ctx, types.NamespacedName{Name: t.Namespace}, &targetNamespace); err != nil {
+				if apierrors.IsNotFound(err) {
+					targetLog.V(2).Info("skipping cleanup for target as namespace no longer exists")
+					continue
+				}
+				targetLog.Error(err, "skipping cleanup for target because namespace lookup failed")
+				continue
+			}
+			if targetNamespace.Status.Phase == corev1.NamespaceTerminating || !targetNamespace.DeletionTimestamp.IsZero() {
+				targetLog.V(2).WithValues("phase", targetNamespace.Status.Phase).Info("skipping cleanup for target as namespace is terminating")
 				continue
 			}
 
