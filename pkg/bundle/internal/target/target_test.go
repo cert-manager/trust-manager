@@ -568,13 +568,14 @@ func Test_ApplyTarget_ConfigMap(t *testing.T) {
 			}
 
 			_, ctx := ktesting.NewTestContext(t)
+			bundle := &trustapi.Bundle{
+				ObjectMeta: metav1.ObjectMeta{Name: bundleName},
+				Spec:       spec,
+			}
 			needsUpdate, err := r.ApplyTarget(ctx, Resource{
 				Kind:           KindConfigMap,
 				NamespacedName: types.NamespacedName{Name: bundleName, Namespace: namespace},
-			}, &trustapi.Bundle{
-				ObjectMeta: metav1.ObjectMeta{Name: bundleName},
-				Spec:       spec,
-			}, resolvedBundle)
+			}, bundle, NewData(bundle, resolvedBundle))
 			assert.NoError(t, err)
 
 			assert.Equalf(t, tt.expNeedsUpdate, needsUpdate, "unexpected needsUpdate, exp=%t got=%t", tt.expNeedsUpdate, needsUpdate)
@@ -1074,13 +1075,14 @@ func Test_ApplyTarget_Secret(t *testing.T) {
 			}
 
 			_, ctx := ktesting.NewTestContext(t)
+			bundle := &trustapi.Bundle{
+				ObjectMeta: metav1.ObjectMeta{Name: bundleName},
+				Spec:       spec,
+			}
 			needsUpdate, err := r.ApplyTarget(ctx, Resource{
 				Kind:           KindSecret,
 				NamespacedName: types.NamespacedName{Name: bundleName, Namespace: namespace},
-			}, &trustapi.Bundle{
-				ObjectMeta: metav1.ObjectMeta{Name: bundleName},
-				Spec:       spec,
-			}, resolvedBundle)
+			}, bundle, NewData(bundle, resolvedBundle))
 			assert.NoError(t, err)
 
 			assert.Equalf(t, tt.expNeedsUpdate, needsUpdate, "unexpected needsUpdate, exp=%t got=%t", tt.expNeedsUpdate, needsUpdate)
@@ -1190,13 +1192,14 @@ func Test_ApplyTarget_LogsAppliedKeys(t *testing.T) {
 
 			logger := ktesting.NewLogger(t, ktesting.NewConfig(ktesting.BufferLogs(true)))
 			ctx := logr.NewContext(t.Context(), logger)
+			bundle := &trustapi.Bundle{
+				ObjectMeta: metav1.ObjectMeta{Name: bundleName},
+				Spec:       trustapi.BundleSpec{Target: tt.target},
+			}
 			synced, err := r.ApplyTarget(ctx, Resource{
 				Kind:           tt.kind,
 				NamespacedName: types.NamespacedName{Name: bundleName, Namespace: namespace},
-			}, &trustapi.Bundle{
-				ObjectMeta: metav1.ObjectMeta{Name: bundleName},
-				Spec:       trustapi.BundleSpec{Target: tt.target},
-			}, source.BundleData{CertPool: certPool})
+			}, bundle, NewData(bundle, source.BundleData{CertPool: certPool}))
 			assert.NoError(t, err)
 			assert.True(t, synced)
 

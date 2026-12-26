@@ -267,9 +267,10 @@ func (b *bundle) reconcileBundle(ctx context.Context, req ctrl.Request) (statusP
 
 	var needsUpdate bool
 
+	targetData := target.NewData(&bundle, resolvedBundle)
 	for t := range targetResources {
 		targetLog := log.WithValues("target", t)
-		synced, err := b.targetReconciler.ApplyTarget(logf.IntoContext(ctx, targetLog), t, &bundle, resolvedBundle)
+		synced, err := b.targetReconciler.ApplyTarget(logf.IntoContext(ctx, targetLog), t, &bundle, targetData)
 		if err != nil {
 			targetLog.Error(err, "failed sync bundle to target namespace")
 			// TODO(erikgb): See if we can set related on the event too
