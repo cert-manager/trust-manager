@@ -98,7 +98,7 @@ tools += yq=v4.55.1
 tools += ko=0.19.2
 # https://github.com/protocolbuffers/protobuf/releases
 # renovate: datasource=github-releases packageName=protocolbuffers/protobuf
-tools += protoc=v37.0
+tools += protoc=v37.1
 # https://github.com/aquasecurity/trivy/releases
 # renovate: datasource=github-releases packageName=aquasecurity/trivy
 tools += trivy=v0.77.0
@@ -176,7 +176,7 @@ tools += helm-tool=v0.6.0
 tools += image-tool=v0.2.0
 # https://github.com/cert-manager/cmctl/releases
 # renovate: datasource=github-releases packageName=cert-manager/cmctl
-tools += cmctl=v2.6.2
+tools += cmctl=v2.7.0
 # https://pkg.go.dev/github.com/cert-manager/release/cmd/cmrel?tab=versions
 # renovate: datasource=go packageName=github.com/cert-manager/release
 tools += cmrel=v1.14.0
@@ -233,7 +233,7 @@ tools += openapi-gen=v0.0.0-20261124193638-7c5f465a2be7
 
 # https://raw.githubusercontent.com/kubernetes-sigs/controller-tools/master/envtest-releases.yaml
 # FIXME: Find a way to configure Renovate to suggest upgrades
-KUBEBUILDER_ASSETS_VERSION := v1.37.0
+KUBEBUILDER_ASSETS_VERSION := v1.38.0
 tools += etcd=$(KUBEBUILDER_ASSETS_VERSION)
 tools += kube-apiserver=$(KUBEBUILDER_ASSETS_VERSION)
 
@@ -628,10 +628,10 @@ $(DOWNLOAD_DIR)/tools/azwi@$(AZWI_VERSION)_$(HOST_OS)_$(HOST_ARCH): | $(DOWNLOAD
 		tar xfO $(outfile).tar.gz azwi > $(outfile) && chmod 775 $(outfile); \
 		rm -f $(outfile).tar.gz
 
-kubebuilder_tools_linux_amd64_SHA256SUM=f03faedfc68d2a78cee5cb02618bb44e7f67044f4c5fc957f72d3307fda61a9c
-kubebuilder_tools_linux_arm64_SHA256SUM=ff2a0cdcadd0a6b3181faa4758e28fc63b774d2e40f29f62645dd7fa0b881a2c
-kubebuilder_tools_darwin_amd64_SHA256SUM=76d90e9f2596194175ebc8e389a3bd8ed7416a51f397fc775f927892b4b89fa6
-kubebuilder_tools_darwin_arm64_SHA256SUM=23cb186d265b8c7d6cd9934f03731b4981e2c06f0fbaccc6d4803958d030fba0
+kubebuilder_tools_linux_amd64_SHA256SUM=57426dac293d676c3c9f27855f7363f3bb6dbde1ba609faba65219d7154756e8
+kubebuilder_tools_linux_arm64_SHA256SUM=649995fdd379b7b5c958b20bf65c7037ccc3fc12477ab453a6472beb4a5610c2
+kubebuilder_tools_darwin_amd64_SHA256SUM=ab01f0847bcb391fb8ac190ecbafca14d30fdae2d6e6f157c99a1d2d2e9e9cc8
+kubebuilder_tools_darwin_arm64_SHA256SUM=2f75fd795bf92a9c1f952dc50e986fe8d5c5bd7c4d6b579f3d722e7fdfde0876
 
 .PRECIOUS: $(DOWNLOAD_DIR)/tools/kubebuilder_tools_$(KUBEBUILDER_ASSETS_VERSION)_$(HOST_OS)_$(HOST_ARCH).tar.gz
 $(DOWNLOAD_DIR)/tools/kubebuilder_tools_$(KUBEBUILDER_ASSETS_VERSION)_$(HOST_OS)_$(HOST_ARCH).tar.gz: | $(DOWNLOAD_DIR)/tools
@@ -696,10 +696,10 @@ $(DOWNLOAD_DIR)/tools/ko@$(KO_VERSION)_$(HOST_OS)_$(HOST_ARCH): | $(DOWNLOAD_DIR
 		chmod +x $(outfile); \
 		rm -f $(outfile).tar.gz
 
-protoc_linux_amd64_SHA256SUM=afa8f4004b4c8f446c03359258f6819d57bf061e6a92d5d52b42949a28c6ba88
-protoc_linux_arm64_SHA256SUM=65c266336ad9eaa4ba9eea385ba33f226286dedb04f299bc428f359bafa78460
-protoc_darwin_amd64_SHA256SUM=2ae4e1a0ca71e5739b744671869cce9fde774191d49da2fe88a945c2f8429cea
-protoc_darwin_arm64_SHA256SUM=72926acc267c6da43ae81b8d1ba099c700a6a453d517e44ee12980f05cd59be5
+protoc_linux_amd64_SHA256SUM=46f17ec11a31c78aee697c1e588924b8a3c85d72ffbd10690f6b617a331e4bd8
+protoc_linux_arm64_SHA256SUM=9a7af4dd2e1fbfd72d84cf8c98733198d0aae28966871e57dca5e90236cc7462
+protoc_darwin_amd64_SHA256SUM=47eb86a5ea0eed207916b81534774ab046036a66c2678cc3c2310c41cda9c2ed
+protoc_darwin_arm64_SHA256SUM=54960dc0dd71d714d653ec2050bd3f3b0e8393f4c3f174dffc89445e5cee601f
 
 .PRECIOUS: $(DOWNLOAD_DIR)/tools/protoc@$(PROTOC_VERSION)_$(HOST_OS)_$(HOST_ARCH)
 $(DOWNLOAD_DIR)/tools/protoc@$(PROTOC_VERSION)_$(HOST_OS)_$(HOST_ARCH): | $(DOWNLOAD_DIR)/tools
