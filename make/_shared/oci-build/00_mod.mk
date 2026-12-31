@@ -18,7 +18,7 @@ base_image_static := quay.io/jetstack/base-static@sha256:5611ab03666fcc960af7d01
 
 # Use custom apko-built image as minimal base image to package the manager binary
 # To get latest SHA run "crane digest quay.io/jetstack/base-static-csi:latest"
-base_image_csi-static := quay.io/jetstack/base-static-csi@sha256:05c4e904895f0f96a9363ee67fcbe308c6dc4d333af848d899acad733835d547
+base_image_csi-static := quay.io/jetstack/base-static-csi@sha256:755c0c897f1eabb1aeff862e93c77f159c741ef75b8d65ea7cc305690ef26c33
 
 # Utility functions
 fatal_if_undefined = $(if $(findstring undefined,$(origin $1)),$(error $1 is not set))
