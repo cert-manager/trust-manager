@@ -12,7 +12,7 @@ trust-manager {{ .Chart.AppVersion }} has been deployed successfully!
 Your installation includes a default CA package, using the following
 default CA package image:
 
-{{ .Values.defaultPackageImage.repository }}:{{ .Values.defaultPackageImage.tag }}
+{{ template "trust-manager.image" (tuple .Values.defaultPackageImage .Values.imageRegistry .Values.imageNamespace .Values.defaultPackageImage._defaultReference) }}
 
 It's imperative that you keep the default CA package image up to date.
 {{- end }}
