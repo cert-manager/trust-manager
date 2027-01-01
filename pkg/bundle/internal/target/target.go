@@ -97,6 +97,39 @@ func (r *Reconciler) CleanupTarget(
 	return false, nil
 }
 
+// Data is the resolved bundle data in the form it is written to the targets
+// of a Bundle. The PEM encoding of the certificates and its hash are the same
+// for every target of a kind, so they are computed once per Bundle and not
+// once per target.
+type Data struct {
+	certPool *util.CertPool
+
+	// pem is the PEM encoding of all certificates in certPool.
+	pem string
+
+	// configMapHash and secretHash are the bundle hash annotation values of
+	// ConfigMap and Secret targets. They differ when the two target templates
+	// have different annotations or labels.
+	configMapHash string
+	secretHash    string
+}
+
+// NewData prepares the resolved bundle data for applying it to the targets
+// of the Bundle.
+func NewData(bundle *trustapi.Bundle, resolvedBundle source.BundleData) Data {
+	bundleTarget := bundle.Spec.Target
+	bundlePEM := resolvedBundle.CertPool.PEM()
+
+	// Generated PKCS #12 is not deterministic - best we can do here is update
+	// if the pem cert has changed (hence not checking if PKCS #12 matches)
+	return Data{
+		certPool:      resolvedBundle.CertPool,
+		pem:           bundlePEM,
+		configMapHash: TrustBundleHash([]byte(bundlePEM), bundleTarget.AdditionalFormats, bundleTarget.ConfigMap),
+		secretHash:    TrustBundleHash([]byte(bundlePEM), bundleTarget.AdditionalFormats, bundleTarget.Secret),
+	}
+}
+
 // ApplyTarget applies the bundle data to the target resource.
 // Ensures the resource is owned by the given Bundle, and the data is up to date.
 // Returns true if the resource has been created or updated.
@@ -104,13 +137,13 @@ func (r *Reconciler) ApplyTarget(
 	ctx context.Context,
 	target Resource,
 	bundle *trustapi.Bundle,
-	resolvedBundle source.BundleData,
+	bundleData Data,
 ) (bool, error) {
 	switch target.Kind {
 	case KindConfigMap:
-		return r.applyConfigMap(ctx, target, bundle, resolvedBundle)
+		return r.applyConfigMap(ctx, target, bundle, bundleData)
 	case KindSecret:
-		return r.applySecret(ctx, target, bundle, resolvedBundle)
+		return r.applySecret(ctx, target, bundle, bundleData)
 	default:
 		return false, fmt.Errorf("don't know how to apply target of kind: %s", target.Kind)
 	}
@@ -120,7 +153,7 @@ func (r *Reconciler) applyConfigMap(
 	ctx context.Context,
 	target Resource,
 	bundle *trustapi.Bundle,
-	resolvedBundle source.BundleData,
+	bundleData Data,
 ) (bool, error) {
 	targetObj := &metav1.PartialObjectMetadata{
 		TypeMeta: metav1.TypeMeta{
@@ -138,10 +171,7 @@ func (r *Reconciler) applyConfigMap(
 		return false, errors.New("target not defined")
 	}
 
-	bundlePEM := resolvedBundle.CertPool.PEM()
-	// Generated PKCS #12 is not deterministic - best we can do here is update if the pem cert has
-	// changed (hence not checking if PKCS #12 matches)
-	bundleHash := TrustBundleHash([]byte(bundlePEM), bundleTarget.AdditionalFormats, bundleTarget.ConfigMap)
+	bundleHash := bundleData.configMapHash
 	// If the resource exists, check if it is up-to-date.
 	if !apierrors.IsNotFound(err) {
 		// Exit early if no update is needed
@@ -153,10 +183,10 @@ func (r *Reconciler) applyConfigMap(
 	}
 
 	data := map[string]string{
-		bundleTarget.ConfigMap.Key: bundlePEM,
+		bundleTarget.ConfigMap.Key: bundleData.pem,
 	}
 
-	binData, err := binaryData(resolvedBundle.CertPool, bundleTarget.AdditionalFormats)
+	binData, err := binaryData(bundleData.certPool, bundleTarget.AdditionalFormats)
 	if err != nil {
 		return false, err
 	}
@@ -189,7 +219,7 @@ func (r *Reconciler) applySecret(
 	ctx context.Context,
 	target Resource,
 	bundle *trustapi.Bundle,
-	resolvedBundle source.BundleData,
+	bundleData Data,
 ) (bool, error) {
 	targetObj := &metav1.PartialObjectMetadata{
 		TypeMeta: metav1.TypeMeta{
@@ -207,10 +237,7 @@ func (r *Reconciler) applySecret(
 		return false, errors.New("target not defined")
 	}
 
-	bundlePEM := resolvedBundle.CertPool.PEM()
-	// Generated PKCS #12 is not deterministic - best we can do here is update if the pem cert has
-	// changed (hence not checking if PKCS #12 matches)
-	bundleHash := TrustBundleHash([]byte(bundlePEM), bundleTarget.AdditionalFormats, bundleTarget.Secret)
+	bundleHash := bundleData.secretHash
 	// If the resource exists, check if it is up-to-date.
 	if !apierrors.IsNotFound(err) {
 		// Exit early if no update is needed
@@ -222,10 +249,10 @@ func (r *Reconciler) applySecret(
 	}
 
 	data := map[string][]byte{
-		bundleTarget.Secret.Key: []byte(bundlePEM),
+		bundleTarget.Secret.Key: []byte(bundleData.pem),
 	}
 
-	binData, err := binaryData(resolvedBundle.CertPool, bundleTarget.AdditionalFormats)
+	binData, err := binaryData(bundleData.certPool, bundleTarget.AdditionalFormats)
 	if err != nil {
 		return false, err
 	}
