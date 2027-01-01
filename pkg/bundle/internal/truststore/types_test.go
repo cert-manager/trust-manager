@@ -24,6 +24,8 @@ import (
 
 	"github.com/pavlo-v-chernykh/keystore-go/v4"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"software.sslmate.com/src/go-pkcs12"
 
 	"github.com/cert-manager/trust-manager/pkg/apis/trust/v1alpha1"
 	"github.com/cert-manager/trust-manager/pkg/util"
@@ -44,10 +46,10 @@ func Test_Encoder_Deterministic(t *testing.T) {
 		"PKCS#12 default password": {
 			encoder: NewPKCS12Encoder(v1alpha1.DefaultPKCS12Password, ""),
 		},
-		"PKCS#12 default password, DES encryption": {
+		"PKCS#12 default password, LegacyDES profile": {
 			encoder: NewPKCS12Encoder(v1alpha1.DefaultPKCS12Password, "LegacyDES"),
 		},
-		"PKCS#12 default password, modern encryption": {
+		"PKCS#12 default password, Modern2023 profile": {
 			encoder: NewPKCS12Encoder(v1alpha1.DefaultPKCS12Password, "Modern2023"),
 		},
 		"PKCS#12 custom password": {
@@ -84,6 +86,22 @@ func Test_Encoder_Deterministic(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPKCS12EmptyPasswordOverridesProfile(t *testing.T) {
+	pool := util.NewCertPool()
+	require.NoError(t, pool.AddCertsFromPEM([]byte(dummy.TestCertificate1)))
+	cert := pool.Certificates()[0]
+
+	want, err := pkcs12.Passwordless.EncodeTrustStoreEntries([]pkcs12.TrustStoreEntry{{
+		Cert:         cert,
+		FriendlyName: certAlias(cert.Raw, cert.Subject.String()),
+	}}, "")
+	require.NoError(t, err)
+
+	got, err := NewPKCS12Encoder("", v1alpha1.Modern2023PKCS12Profile).Encode(pool)
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
 }
 
 func Test_encodeJKSAliases(t *testing.T) {

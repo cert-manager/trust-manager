@@ -16,11 +16,12 @@ in your applications.
 
 Supported sources include a public trust bundle similar to what you get from your Operating System.
 
-trust-manager documentation is available on the cert-manager website, including:
+trust-manager documentation:
 
 - [Installation instructions](https://cert-manager.io/docs/trust/trust-manager/installation/)
 - [Usage guidance](https://cert-manager.io/docs/trust/trust-manager/)
 - [API reference documentation](https://cert-manager.io/docs/trust/trust-manager/api-reference/)
+- [Cryptographic mechanisms](docs/cryptographic-mechanisms.md)
 
 ## Developing trust-manager
 
