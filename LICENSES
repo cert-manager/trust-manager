@@ -42,7 +42,6 @@ github.com/blang/semver/v4,MIT
 github.com/cert-manager/trust-manager,Apache-2.0
 github.com/cespare/xxhash/v2,MIT
 github.com/davecgh/go-spew/spew,ISC
-github.com/emicklei/go-restful/v3,MIT
 github.com/evanphx/json-patch/v5,BSD-3-Clause
 github.com/fsnotify/fsnotify,BSD-3-Clause
 github.com/fxamacker/cbor/v2,MIT
@@ -51,18 +50,10 @@ github.com/go-logr/logr,Apache-2.0
 github.com/go-logr/zapr,Apache-2.0
 github.com/go-openapi/jsonpointer,Apache-2.0
 github.com/go-openapi/jsonreference,Apache-2.0
-github.com/go-openapi/swag,Apache-2.0
-github.com/go-openapi/swag/cmdutils,Apache-2.0
 github.com/go-openapi/swag/conv,Apache-2.0
-github.com/go-openapi/swag/fileutils,Apache-2.0
 github.com/go-openapi/swag/jsonutils,Apache-2.0
-github.com/go-openapi/swag/loading,Apache-2.0
-github.com/go-openapi/swag/mangling,Apache-2.0
-github.com/go-openapi/swag/netutils,Apache-2.0
 github.com/go-openapi/swag/pools,Apache-2.0
-github.com/go-openapi/swag/stringutils,Apache-2.0
 github.com/go-openapi/swag/typeutils,Apache-2.0
-github.com/go-openapi/swag/yamlutils,Apache-2.0
 github.com/google/btree,Apache-2.0
 github.com/google/gnostic-models,Apache-2.0
 github.com/google/go-cmp/cmp,BSD-3-Clause
@@ -76,8 +67,9 @@ github.com/monochromegane/go-gitignore,MIT
 github.com/munnerz/goautoneg,BSD-3-Clause
 github.com/onsi/ginkgo/v2,MIT
 github.com/onsi/gomega,MIT
+github.com/pandatix/go-abnf,MIT
 github.com/pavlo-v-chernykh/keystore-go/v4,MIT
-github.com/peterbourgon/diskv,MIT
+github.com/peterbourgon/diskv/v3,MIT
 github.com/pmezard/go-difflib/difflib,BSD-3-Clause
 github.com/prometheus/client_golang/internal/github.com/golang/gddo/httputil,BSD-3-Clause
 github.com/prometheus/client_golang/prometheus,Apache-2.0
@@ -117,7 +109,6 @@ k8s.io/client-go/third_party/forked/httpcache,MIT
 k8s.io/component-base/cli/flag,Apache-2.0
 k8s.io/klog/v2,Apache-2.0
 k8s.io/kube-openapi/pkg,Apache-2.0
-k8s.io/kube-openapi/pkg/internal/third_party/go-json-experiment/json,BSD-3-Clause
 k8s.io/kube-openapi/pkg/validation/spec,Apache-2.0
 k8s.io/utils,Apache-2.0
 k8s.io/utils/internal/third_party/forked/golang,BSD-3-Clause
@@ -129,6 +120,7 @@ sigs.k8s.io/kustomize/api,Apache-2.0
 sigs.k8s.io/kustomize/kyaml,Apache-2.0
 sigs.k8s.io/randfill,Apache-2.0
 sigs.k8s.io/structured-merge-diff/v6,Apache-2.0
+sigs.k8s.io/structured-merge-diff/v7,Apache-2.0
 sigs.k8s.io/yaml,MIT
 sigs.k8s.io/yaml,Apache-2.0
 sigs.k8s.io/yaml,BSD-3-Clause
