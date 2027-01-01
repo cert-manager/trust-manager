@@ -18,6 +18,7 @@ package bundle
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -34,6 +35,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	trustapi "github.com/cert-manager/trust-manager/pkg/apis/trust/v1alpha1"
 	"github.com/cert-manager/trust-manager/pkg/bundle/controller"
@@ -298,6 +300,7 @@ func Test_Reconcile(t *testing.T) {
 		expBundlePatch          *trustapi.BundleStatus
 		expEvent                string
 		targetNamespaces        []string
+		namespaceGetErr         error
 	}{
 		"if no bundle exists, should return nothing": {
 			existingSecrets:    []client.Object{sourceSecret},
@@ -797,6 +800,207 @@ func Test_Reconcile(t *testing.T) {
 				}},
 			},
 			expEvent: "Normal Synced Successfully synced Bundle to all namespaces",
+		},
+		"if Namespace is terminating, do not clean up existing target ConfigMap before namespace controller deletes it": {
+			existingNamespaces: append(append([]client.Object{}, namespaces...),
+				&corev1.Namespace{
+					TypeMeta:   metav1.TypeMeta{Kind: "Namespace", APIVersion: "v1"},
+					ObjectMeta: metav1.ObjectMeta{Name: "terminating-ns"},
+					Status:     corev1.NamespaceStatus{Phase: corev1.NamespaceTerminating},
+				},
+			),
+			existingConfigMaps: []client.Object{
+				sourceConfigMap,
+				func() *corev1.ConfigMap {
+					cm := targetConfigMap("terminating-ns", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), true, nil)
+					cm.Finalizers = []string{"example.com/configmap-protection"}
+					return cm
+				}(),
+			},
+			existingSecrets: []client.Object{sourceSecret},
+			existingBundles: []client.Object{gen.BundleFrom(baseBundle)},
+			expError:        false,
+			expPatches: []any{
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+			},
+			expBundlePatch: &trustapi.BundleStatus{
+				Conditions: []metav1.Condition{{
+					Type:               trustapi.BundleConditionSynced,
+					Status:             metav1.ConditionTrue,
+					LastTransitionTime: fixedmetatime,
+					Reason:             "Synced",
+					Message:            "Successfully synced Bundle to all namespaces",
+					ObservedGeneration: bundleGeneration,
+				}},
+			},
+			expEvent: "Normal Synced Successfully synced Bundle to all namespaces",
+		},
+		"if Namespace has deletionTimestamp before phase updates, do not sync or clean up existing target ConfigMap": {
+			existingNamespaces: append(append([]client.Object{}, namespaces...),
+				&corev1.Namespace{
+					TypeMeta: metav1.TypeMeta{Kind: "Namespace", APIVersion: "v1"},
+					ObjectMeta: metav1.ObjectMeta{
+						Name:              "deleting-ns",
+						DeletionTimestamp: &fixedmetatime,
+						Finalizers:        []string{"kubernetes"},
+					},
+					Status: corev1.NamespaceStatus{Phase: corev1.NamespaceActive},
+				},
+			),
+			existingConfigMaps: []client.Object{
+				sourceConfigMap,
+				func() *corev1.ConfigMap {
+					cm := targetConfigMap("deleting-ns", map[string]string{targetKey: dummy.TestCertificate1}, nil, new(targetKey), true, nil)
+					cm.Finalizers = []string{"example.com/configmap-protection"}
+					return cm
+				}(),
+			},
+			existingSecrets: []client.Object{sourceSecret},
+			existingBundles: []client.Object{gen.BundleFrom(baseBundle)},
+			expError:        false,
+			expPatches: []any{
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+			},
+			expBundlePatch: &trustapi.BundleStatus{
+				Conditions: []metav1.Condition{{
+					Type:               trustapi.BundleConditionSynced,
+					Status:             metav1.ConditionTrue,
+					LastTransitionTime: fixedmetatime,
+					Reason:             "Synced",
+					Message:            "Successfully synced Bundle to all namespaces",
+					ObservedGeneration: bundleGeneration,
+				}},
+			},
+			expEvent: "Normal Synced Successfully synced Bundle to all namespaces",
+		},
+		"if Namespace is terminating and unselected by namespaceSelector, do not clean up target ConfigMap": {
+			existingNamespaces: append(append([]client.Object{}, namespaces...),
+				&corev1.Namespace{
+					TypeMeta:   metav1.TypeMeta{Kind: "Namespace", APIVersion: "v1"},
+					ObjectMeta: metav1.ObjectMeta{Name: "unselected-terminating-ns"},
+					Status:     corev1.NamespaceStatus{Phase: corev1.NamespaceTerminating},
+				},
+			),
+			existingConfigMaps: []client.Object{
+				sourceConfigMap,
+				targetConfigMap("unselected-terminating-ns", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), true, nil),
+			},
+			existingSecrets: []client.Object{sourceSecret},
+			existingBundles: []client.Object{gen.BundleFrom(baseBundle, func(b *trustapi.Bundle) {
+				b.Spec.Target.NamespaceSelector = &metav1.LabelSelector{
+					MatchLabels: map[string]string{"include": "true"},
+				}
+			})},
+			expError:   false,
+			expPatches: nil,
+			expBundlePatch: &trustapi.BundleStatus{
+				Conditions: []metav1.Condition{{
+					Type:               trustapi.BundleConditionSynced,
+					Status:             metav1.ConditionTrue,
+					LastTransitionTime: fixedmetatime,
+					Reason:             "Synced",
+					Message:            "Successfully synced Bundle to namespaces that match this label selector: include=true",
+					ObservedGeneration: bundleGeneration,
+				}},
+			},
+			expEvent: "Normal Synced Successfully synced Bundle to namespaces that match this label selector: include=true",
+		},
+		"if target Namespace no longer exists, skip cleanup": {
+			existingNamespaces: namespaces,
+			existingConfigMaps: []client.Object{
+				sourceConfigMap,
+				targetConfigMap("deleted-ns", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), true, nil),
+			},
+			existingSecrets: []client.Object{sourceSecret},
+			existingBundles: []client.Object{gen.BundleFrom(baseBundle)},
+			expError:        false,
+			expPatches: []any{
+				configMapPatch(baseBundle.Name, trustNamespace, map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-1", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+				configMapPatch(baseBundle.Name, "ns-2", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), nil),
+			},
+			expBundlePatch: &trustapi.BundleStatus{
+				Conditions: []metav1.Condition{{
+					Type:               trustapi.BundleConditionSynced,
+					Status:             metav1.ConditionTrue,
+					LastTransitionTime: fixedmetatime,
+					Reason:             "Synced",
+					Message:            "Successfully synced Bundle to all namespaces",
+					ObservedGeneration: bundleGeneration,
+				}},
+			},
+			expEvent: "Normal Synced Successfully synced Bundle to all namespaces",
+		},
+		"if target Namespace lookup fails, skip cleanup and return error to requeue": {
+			existingNamespaces: append(append([]client.Object{}, namespaces...),
+				&corev1.Namespace{
+					TypeMeta:   metav1.TypeMeta{Kind: "Namespace", APIVersion: "v1"},
+					ObjectMeta: metav1.ObjectMeta{Name: "unselected-lookup-error-ns"},
+					Status:     corev1.NamespaceStatus{Phase: corev1.NamespaceActive},
+				},
+			),
+			existingConfigMaps: []client.Object{
+				sourceConfigMap,
+				targetConfigMap("unselected-lookup-error-ns", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), true, nil),
+			},
+			existingSecrets: []client.Object{sourceSecret},
+			existingBundles: []client.Object{gen.BundleFrom(baseBundle, func(b *trustapi.Bundle) {
+				b.Spec.Target.NamespaceSelector = &metav1.LabelSelector{
+					MatchLabels: map[string]string{"include": "true"},
+				}
+			})},
+			namespaceGetErr: errors.New("cache unavailable"),
+			expError:        true,
+			expPatches:      nil,
+			expBundlePatch: &trustapi.BundleStatus{
+				Conditions: []metav1.Condition{{
+					Type:               trustapi.BundleConditionSynced,
+					Status:             metav1.ConditionFalse,
+					LastTransitionTime: fixedmetatime,
+					Reason:             "NamespaceGetError",
+					Message:            `Failed to look up target namespace during cleanup: failed to get Namespace "unselected-lookup-error-ns" for target unselected-lookup-error-ns/test-bundle cleanup: cache unavailable`,
+					ObservedGeneration: bundleGeneration,
+				}},
+			},
+			expEvent: `Warning NamespaceGetError Failed to get namespace "unselected-lookup-error-ns" for target unselected-lookup-error-ns/test-bundle cleanup: cache unavailable`,
+		},
+		"if Namespace is live and stops matching namespaceSelector, still clean up stale target ConfigMap": {
+			existingNamespaces: append(append([]client.Object{}, namespaces...),
+				&corev1.Namespace{
+					TypeMeta:   metav1.TypeMeta{Kind: "Namespace", APIVersion: "v1"},
+					ObjectMeta: metav1.ObjectMeta{Name: "unselected-live-ns"},
+					Status:     corev1.NamespaceStatus{Phase: corev1.NamespaceActive},
+				},
+			),
+			existingConfigMaps: []client.Object{
+				sourceConfigMap,
+				targetConfigMap("unselected-live-ns", map[string]string{targetKey: dummy.DefaultJoinedCerts()}, nil, new(targetKey), true, nil),
+			},
+			existingSecrets: []client.Object{sourceSecret},
+			existingBundles: []client.Object{gen.BundleFrom(baseBundle, func(b *trustapi.Bundle) {
+				b.Spec.Target.NamespaceSelector = &metav1.LabelSelector{
+					MatchLabels: map[string]string{"include": "true"},
+				}
+			})},
+			expError: false,
+			expPatches: []any{
+				configMapPatch(baseBundle.Name, "unselected-live-ns", nil, nil, nil, nil),
+			},
+			expBundlePatch: &trustapi.BundleStatus{
+				Conditions: []metav1.Condition{{
+					Type:               trustapi.BundleConditionSynced,
+					Status:             metav1.ConditionTrue,
+					LastTransitionTime: fixedmetatime,
+					Reason:             "Synced",
+					Message:            "Successfully synced Bundle to namespaces that match this label selector: include=true",
+					ObservedGeneration: bundleGeneration,
+				}},
+			},
+			expEvent: "Normal Synced Successfully synced Bundle to namespaces that match this label selector: include=true",
 		},
 		"if Bundle not synced everywhere, sync except Namespaces that don't match labels and update Synced": {
 			existingNamespaces: append(namespaces,
@@ -1578,7 +1782,7 @@ func Test_Reconcile(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			fakeClient := fake.NewClientBuilder().
+			clientBuilder := fake.NewClientBuilder().
 				WithScheme(test.Scheme).
 				WithReturnManagedFields().
 				WithObjects(deepCopyArray(tt.existingConfigMaps)...).
@@ -1586,8 +1790,18 @@ func Test_Reconcile(t *testing.T) {
 				WithObjects(deepCopyArray(tt.existingNamespaces)...).
 				WithObjects(deepCopyArray(tt.existingSecrets)...).
 				WithStatusSubresource(deepCopyArray(tt.existingNamespaces)...).
-				WithStatusSubresource(deepCopyArray(tt.existingBundles)...).
-				Build()
+				WithStatusSubresource(deepCopyArray(tt.existingBundles)...)
+			if tt.namespaceGetErr != nil {
+				clientBuilder = clientBuilder.WithInterceptorFuncs(interceptor.Funcs{
+					Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+						if _, ok := obj.(*corev1.Namespace); ok {
+							return tt.namespaceGetErr
+						}
+						return c.Get(ctx, key, obj, opts...)
+					},
+				})
+			}
+			fakeClient := clientBuilder.Build()
 
 			fakeRecorder := events.NewFakeRecorder(1)
 
